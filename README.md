@@ -85,3 +85,28 @@ locust -f locust/locustfile.py --host http://localhost:8000
 ## License
 
 MIT
+
+---
+
+## 👨‍💻 Author
+
+<div align="center">
+  <a href="https://github.com/iitking">
+    <img src="https://github.com/iitking.png" width="115" height="115" alt="Nivesh Kumar Meena" style="border-radius: 50%;">
+  </a>
+  <h3><strong>Nivesh Kumar Meena</strong></h3>
+  <p><strong>AI Systems Architect · MLOps Engineer</strong> | B.Tech Electrical Engineering, <strong>IIT Roorkee</strong></p>
+  <p><em>Specializing in production-grade Agentic AI architectures, GraphRAG reasoning engines, and resilient RAGOps pipelines.</em></p>
+
+  <p>
+    <a href="https://www.linkedin.com/in/nivesh-kumar-meena-a31465221/"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
+    <a href="https://github.com/iitking"><img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"></a>
+    <a href="mailto:niveshkr149@gmail.com"><img src="https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white" alt="Email"></a>
+  </p>
+</div>
+
+---
+
+<div align="center">
+  <sub>Released under the MIT License · © 2026 Nivesh Kumar Meena</sub>
+</div>
