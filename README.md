@@ -28,17 +28,51 @@ Conduit API is a Medium-style publishing backend built for high concurrency and 
 
 ## Architecture
 
-```
-                     ┌──────────────────┐
-                     │    FastAPI API   │
-  Client ──────────▶ │  (Async / Uvicorn│ ──────▶ PostgreSQL (Source of Truth)
-                     │   + Rate Limit)  │ ──────▶ Redis (Cache + Sorted Sets)
-                     └────────┬─────────┘
-                              │ Enqueue Tasks
-                              ▼
-                     ┌──────────────────┐
-                     │  Celery Worker   │ ──────▶ Async Notifications
-                     └──────────────────┘
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#fafaf5','primaryTextColor':'#1a1a1a','primaryBorderColor':'#3553ff','lineColor':'#3553ff','fontFamily':'JetBrains Mono','fontSize':'12px'}}}%%
+flowchart TB
+    subgraph EDGE["1. Client & Edge Protection"]
+        CLIENT["REST Client / Swagger UI / Locust"]
+        CORS["CORS Middleware"]
+        RATE_LIMIT["Sliding-Window Rate Limiter (Redis ZSET)"]
+    end
+
+    subgraph API["2. FastAPI Routing & Validation"]
+        AUTH["JWT Auth Dependency (python-jose + bcrypt)"]
+        ROUTES["API Routes (/api/users, /profiles, /articles, /comments, /tags, /health)"]
+        SCHEMAS["Pydantic v2 Schema Validation"]
+    end
+
+    subgraph CORE["3. Service & Cache-Aside Layer"]
+        SERVICES["Domain Services (Users, Profiles, Articles, Comments, Tags)"]
+        CACHE_READ["Redis Cache Lookup (articles:* / tags:*)"]
+        CACHE_INV["Cache Invalidation (SCAN + DEL on Writes)"]
+    end
+
+    subgraph INFRA["4. Persistence & Async Workers"]
+        PG["PostgreSQL 16 (Async SQLAlchemy 2.0 + Alembic)"]
+        BROKER["Redis Broker & Result Backend"]
+        CELERY["Celery Worker (Follower & Comment Notifications)"]
+    end
+
+    CLIENT --> CORS
+    CORS --> RATE_LIMIT
+    RATE_LIMIT -->|"Allowed (200..204)"| ROUTES
+    RATE_LIMIT -->|"Limit Exceeded (429 + Retry-After)"| CLIENT
+
+    ROUTES --> AUTH
+    AUTH --> SCHEMAS
+    SCHEMAS --> SERVICES
+
+    SERVICES -->|"Hot Read"| CACHE_READ
+    CACHE_READ -->|"Cache Hit"| ROUTES
+    CACHE_READ -->|"Cache Miss"| PG
+    PG -->|"Store with TTL"| CACHE_READ
+
+    SERVICES -->|"Write Transaction"| PG
+    PG -->|"Write Committed"| CACHE_INV
+    SERVICES -->|"Enqueue Side Effect"| BROKER
+    BROKER --> CELERY
 ```
 
 - **Read path:** Rate-limit check → Redis cache lookup → PostgreSQL fallback on miss → populate cache with TTL.
